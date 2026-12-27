@@ -6,6 +6,7 @@ import MusicPlayer from "@/components/MusicPlayer";
 import Modal from "@/components/Modal";
 import { drawCard } from "@/lib/card";
 import { REPORT_REASONS } from "@/lib/moderation";
+import { formatShareCaption } from "@/lib/site";
 import {
   addMineEntry,
   exportMineBackup,
@@ -1231,6 +1232,7 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
   const link = typeof window !== "undefined" ? `${window.location.origin}/lampion/${wish.code}` : "";
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedCaption, setCopiedCaption] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [amened, setAmened] = useState(false);
   const [amenBusy, setAmenBusy] = useState(false);
@@ -1240,12 +1242,14 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
   const [reportDone, setReportDone] = useState(false);
   const codeTimerRef = useRef(null);
   const linkTimerRef = useRef(null);
+  const captionTimerRef = useRef(null);
 
   useEffect(() => {
     setAmened(loadAmenedCodes().has(String(wish.code).toUpperCase()));
     return () => {
       if (codeTimerRef.current) clearTimeout(codeTimerRef.current);
       if (linkTimerRef.current) clearTimeout(linkTimerRef.current);
+      if (captionTimerRef.current) clearTimeout(captionTimerRef.current);
     };
   }, [wish.code]);
 
@@ -1273,8 +1277,20 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
     }
   }
 
+  async function salinCaption() {
+    try {
+      await navigator.clipboard.writeText(formatShareCaption(wish, link));
+      setCopiedCaption(true);
+      setFeedback("Caption tersalin.");
+      if (captionTimerRef.current) clearTimeout(captionTimerRef.current);
+      captionTimerRef.current = setTimeout(() => setCopiedCaption(false), 2000);
+    } catch {
+      setFeedback("Gagal menyalin caption otomatis.");
+    }
+  }
+
   async function bagikan() {
-    const shareText = `Lihat lampion harapan dari ${wish.name}: "${wish.text}"`;
+    const shareText = formatShareCaption(wish);
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({ title: `Lampion dari ${wish.name}`, text: shareText, url: link });
@@ -1341,7 +1357,7 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
     }
   }
 
-  const encodedShare = encodeURIComponent(`Lihat lampion harapan dari ${wish.name}: "${wish.text}" ${link}`);
+  const encodedShare = encodeURIComponent(formatShareCaption(wish, link));
 
   return (
     <Modal ariaLabel="Kartu undangan lampion" className="wish-card" onClose={onClose}>
@@ -1376,12 +1392,15 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
         ) : null}
 
         <div className="wish-card-actions">
-          <button type="button" className="cta" onClick={unduhKartu}>{ICONS.download}Unduh kartu</button>
+          <button type="button" className="cta span-full" onClick={unduhKartu}>{ICONS.download}Unduh kartu</button>
           <button type="button" className="ghost" onClick={salinKode}>
             {copiedCode ? ICONS.check : ICONS.copy}{copiedCode ? "Tersalin" : "Salin kode"}
           </button>
           <button type="button" className="ghost" onClick={salinLink}>
             {copiedLink ? ICONS.check : ICONS.link}{copiedLink ? "Link tersalin" : "Salin link"}
+          </button>
+          <button type="button" className="ghost" onClick={salinCaption}>
+            {copiedCaption ? ICONS.check : ICONS.copy}{copiedCaption ? "Caption tersalin" : "Salin caption"}
           </button>
           <button type="button" className="ghost" onClick={bagikan}>
             {ICONS.share}Bagikan

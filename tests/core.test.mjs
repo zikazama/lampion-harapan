@@ -11,6 +11,7 @@ import {
   parseVisitorCookie,
   resolveVisitor,
 } from "../lib/visitor.js";
+import { formatShareCaption } from "../lib/site.js";
 
 test("validateWishInput accepts valid wish and trims fields", () => {
   const res = validateWishInput({
@@ -101,4 +102,15 @@ test("visitor helpers generate, parse, and hash browser visitor IDs cleanly", ()
   const resolvedNew = resolveVisitor(mockReqBad);
   assert.equal(resolvedNew.isNew, true);
   assert.match(resolvedNew.visitorId, /^[a-f0-9]{32}$/);
+});
+
+test("formatShareCaption builds caption with and without link", () => {
+  assert.equal(
+    formatShareCaption({ name: "Fauzi", text: "  Sehat selalu  " }),
+    'Lihat lampion harapan dari Fauzi: "Sehat selalu"'
+  );
+  assert.equal(
+    formatShareCaption({ text: "Bahagia" }, "https://lampion-harapan.vercel.app/lampion/ABC123"),
+    'Lihat lampion harapan dari Seseorang: "Bahagia"\nhttps://lampion-harapan.vercel.app/lampion/ABC123'
+  );
 });

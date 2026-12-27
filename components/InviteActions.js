@@ -5,6 +5,7 @@ import Link from "next/link";
 import { drawCard } from "@/lib/card";
 import { REPORT_REASONS } from "@/lib/moderation";
 import { loadAmenedCodes, markAmened } from "@/lib/mine-storage";
+import { formatShareCaption } from "@/lib/site";
 
 function formatTanggalPanjang(iso) {
   const t = new Date(iso);
@@ -21,17 +22,20 @@ export default function InviteActions({ wish }) {
   const [amened, setAmened] = useState(false);
   const [amenBusy, setAmenBusy] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedCaption, setCopiedCaption] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0].id);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportDone, setReportDone] = useState(false);
   const timerRef = useRef(null);
+  const captionTimerRef = useRef(null);
 
   useEffect(() => {
     setAmened(loadAmenedCodes().has(String(wish.code).toUpperCase()));
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (captionTimerRef.current) clearTimeout(captionTimerRef.current);
     };
   }, [wish.code]);
 
@@ -50,9 +54,21 @@ export default function InviteActions({ wish }) {
     }
   }
 
+  async function salinCaption() {
+    try {
+      await navigator.clipboard.writeText(formatShareCaption(wish, getLink()));
+      setCopiedCaption(true);
+      setFeedback("Caption berhasil disalin.");
+      if (captionTimerRef.current) clearTimeout(captionTimerRef.current);
+      captionTimerRef.current = setTimeout(() => setCopiedCaption(false), 2000);
+    } catch {
+      setFeedback("Gagal menyalin caption otomatis.");
+    }
+  }
+
   async function bagikan() {
     const url = getLink();
-    const text = `Lihat lampion harapan dari ${wish.name}: "${wish.text}"`;
+    const text = formatShareCaption(wish);
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({ title: `Lampion dari ${wish.name}`, text, url });
@@ -119,7 +135,7 @@ export default function InviteActions({ wish }) {
     }
   }
 
-  const shareText = encodeURIComponent(`Lihat lampion harapan dari ${wish.name}: "${wish.text}" ${getLink()}`);
+  const shareText = encodeURIComponent(formatShareCaption(wish, getLink()));
 
   return (
     <section className="invite-info">
@@ -143,7 +159,10 @@ export default function InviteActions({ wish }) {
         <button type="button" className="ghost" onClick={salinLink}>
           {copiedLink ? "Link tersalin" : "Salin link"}
         </button>
-        <button type="button" className="ghost" onClick={bagikan}>
+        <button type="button" className="ghost" onClick={salinCaption}>
+          {copiedCaption ? "Caption tersalin" : "Salin caption"}
+        </button>
+        <button type="button" className="ghost span-full" onClick={bagikan}>
           Bagikan
         </button>
       </div>
