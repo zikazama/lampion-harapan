@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { createReport, getWish, normalizeCode } from "@/lib/store";
-import { hashIp } from "@/lib/crypto";
 import { REPORT_REASONS } from "@/lib/moderation";
 import { mongoErrorResponse } from "@/lib/mongodb";
-import { clientIp, consumeRateLimit } from "@/lib/ratelimit";
+import { consumeRateLimit } from "@/lib/ratelimit";
+import { attachVisitorCookie, resolveVisitor } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
@@ -18,26 +18,35 @@ export async function POST(request, { params }) {
 
   const body = await request.json().catch(() => ({}));
   const reason = ALLOWED_REASONS.has(body?.reason) ? body.reason : "lainnya";
+  const visitor = resolveVisitor(request);
 
   try {
     const limit = await consumeRateLimit(request, "report");
     if (!limit.allowed) {
-      return NextResponse.json(
-        { error: "Terlalu banyak laporan dalam waktu singkat. Coba sebentar lagi." },
-        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+      return attachVisitorCookie(
+        NextResponse.json(
+          { error: "Terlalu banyak laporan dalam waktu singkat. Coba sebentar lagi." },
+          { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+        ),
+        visitor
       );
     }
     const wish = await getWish(clean);
     if (!wish) {
-      return NextResponse.json({ error: "Lampion tidak ditemukan." }, { status: 404 });
+      return attachVisitorCookie(
+        NextResponse.json({ error: "Lampion tidak ditemukan." }, { status: 404 }),
+        visitor
+      );
     }
-    const reporterHash = hashIp(clientIp(request));
-    const result = await createReport({ code: clean, reason, reporterHash });
-    return NextResponse.json({ ok: true, duplicate: !!result?.duplicate });
+    const result = await createReport({ code: clean, reason, reporterHash: visitor.visitorHash });
+    return attachVisitorCookie(
+      NextResponse.json({ ok: true, duplicate: !!result?.duplicate }),
+      visitor
+    );
   } catch (err) {
     const mongoErr = mongoErrorResponse(err);
-    if (mongoErr) return NextResponse.json(mongoErr.body, { status: mongoErr.status });
+    if (mongoErr) return attachVisitorCookie(NextResponse.json(mongoErr.body, { status: mongoErr.status }), visitor);
     console.error("[POST /api/wishes/[code]/report]", err);
-    return NextResponse.json({ error: "Gagal mengirim laporan." }, { status: 500 });
+    return attachVisitorCookie(NextResponse.json({ error: "Gagal mengirim laporan." }, { status: 500 }), visitor);
   }
 }

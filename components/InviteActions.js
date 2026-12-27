@@ -83,6 +83,9 @@ export default function InviteActions({ wish }) {
       setAmenCount(data.amenCount ?? amenCount + 1);
       setAmened(true);
       markAmened(wish.code);
+      if (data.alreadyAmened) {
+        setFeedback("Kamu sudah mengaminkan harapan ini sebelumnya.");
+      }
     } catch (e) {
       setFeedback(e.message);
     } finally {

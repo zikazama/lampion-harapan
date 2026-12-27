@@ -1305,6 +1305,9 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
       setAmened(true);
       markAmened(wish.code);
       onAmenUpdate?.(wish.code, data.amenCount ?? (wish.amenCount || 0) + 1);
+      if (data.alreadyAmened) {
+        setFeedback("Kamu sudah mengaminkan harapan ini sebelumnya.");
+      }
     } catch (e) {
       setFeedback(e.message);
     } finally {

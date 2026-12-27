@@ -4,6 +4,13 @@ import { checkModeration, escapeRegex } from "../lib/moderation.js";
 import { generateDeleteToken, hashSecret, safeEqualHex, safeEqualText } from "../lib/crypto.js";
 import { layoutWishText } from "../lib/wish-text.js";
 import { normalizeCode, shuffledWithSeed, validateWishInput } from "../lib/store.js";
+import {
+  VISITOR_COOKIE_NAME,
+  generateVisitorId,
+  hashVisitor,
+  parseVisitorCookie,
+  resolveVisitor,
+} from "../lib/visitor.js";
 
 test("validateWishInput accepts valid wish and trims fields", () => {
   const res = validateWishInput({
@@ -70,4 +77,28 @@ test("layoutWishText wraps words cleanly without breaking normal words", () => {
   });
   assert.ok(res.lines.length >= 1);
   assert.ok(res.fontSize >= 12);
+});
+
+test("visitor helpers generate, parse, and hash browser visitor IDs cleanly", () => {
+  const id = generateVisitorId();
+  assert.match(id, /^[a-f0-9]{32}$/);
+  assert.equal(hashVisitor(id), hashVisitor(id));
+  assert.notEqual(hashVisitor(id), hashVisitor(generateVisitorId()));
+
+  const mockReqExisting = {
+    headers: new Headers({ cookie: `foo=bar; ${VISITOR_COOKIE_NAME}=${id}` }),
+  };
+  assert.equal(parseVisitorCookie(mockReqExisting), id);
+  const resolvedExisting = resolveVisitor(mockReqExisting);
+  assert.equal(resolvedExisting.isNew, false);
+  assert.equal(resolvedExisting.visitorId, id);
+  assert.equal(resolvedExisting.visitorHash, hashVisitor(id));
+
+  const mockReqBad = {
+    headers: new Headers({ cookie: `${VISITOR_COOKIE_NAME}=invalid-value` }),
+  };
+  assert.equal(parseVisitorCookie(mockReqBad), "");
+  const resolvedNew = resolveVisitor(mockReqBad);
+  assert.equal(resolvedNew.isNew, true);
+  assert.match(resolvedNew.visitorId, /^[a-f0-9]{32}$/);
 });

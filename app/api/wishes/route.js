@@ -6,10 +6,12 @@ import {
   listLatestWishes,
   normalizeCode,
   queryWishes,
+  touchVisitor,
   validateWishInput,
 } from "@/lib/store";
 import { mongoErrorResponse } from "@/lib/mongodb";
 import { consumeRateLimit } from "@/lib/ratelimit";
+import { attachVisitorCookie, resolveVisitor } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
@@ -28,19 +30,25 @@ function parseCodeList(raw) {
 // GET /api/wishes?limit=10&offset=0&sort=latest|random&seed=...&q=...&color=#...&exclude=...
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
+  const visitor = resolveVisitor(request);
   try {
     const readLimit = await consumeRateLimit(request, "read");
     if (!readLimit.allowed) {
-      return NextResponse.json(
-        { error: "Terlalu banyak permintaan. Coba sebentar lagi ya." },
-        { status: 429, headers: { "Retry-After": String(readLimit.retryAfterSeconds) } }
+      return attachVisitorCookie(
+        NextResponse.json(
+          { error: "Terlalu banyak permintaan. Coba sebentar lagi ya." },
+          { status: 429, headers: { "Retry-After": String(readLimit.retryAfterSeconds) } }
+        ),
+        visitor
       );
     }
+
+    touchVisitor(visitor.visitorHash).catch(() => {});
 
     if (searchParams.has("codes")) {
       const codes = parseCodeList(searchParams.get("codes"));
       const wishes = await getWishesByCodes(codes);
-      return NextResponse.json({ wishes });
+      return attachVisitorCookie(NextResponse.json({ wishes }), visitor);
     }
 
     const exclude = parseCodeList(searchParams.get("exclude"));
@@ -52,7 +60,7 @@ export async function GET(request) {
         countWishes(),
         exclude.length ? countWishes({ code: { $nin: exclude } }) : countWishes(),
       ]);
-      return NextResponse.json({ wishes, totalAll, totalOthers });
+      return attachVisitorCookie(NextResponse.json({ wishes, totalAll, totalOthers }), visitor);
     }
 
     const limit = parseIntClamped(searchParams.get("limit") ?? searchParams.get("random"), 10, 1, 50);
@@ -63,12 +71,12 @@ export async function GET(request) {
     const color = searchParams.get("color") || "";
 
     const result = await queryWishes({ sort, limit, offset, seed, excludeCodes: exclude, q, color });
-    return NextResponse.json(result);
+    return attachVisitorCookie(NextResponse.json(result), visitor);
   } catch (err) {
     const mongoErr = mongoErrorResponse(err);
-    if (mongoErr) return NextResponse.json(mongoErr.body, { status: mongoErr.status });
+    if (mongoErr) return attachVisitorCookie(NextResponse.json(mongoErr.body, { status: mongoErr.status }), visitor);
     console.error("[GET /api/wishes]", err);
-    return NextResponse.json({ error: "Terjadi kesalahan pada server." }, { status: 500 });
+    return attachVisitorCookie(NextResponse.json({ error: "Terjadi kesalahan pada server." }, { status: 500 }), visitor);
   }
 }
 
@@ -79,26 +87,30 @@ export async function POST(request) {
     return NextResponse.json({ error: checked.error }, { status: 400 });
   }
 
+  const visitor = resolveVisitor(request);
   try {
     const limit = await consumeRateLimit(request, "insert");
     if (!limit.allowed) {
-      return NextResponse.json(
-        {
-          error: `Terlalu banyak lampion dalam semenit. Tunggu ${limit.retryAfterSeconds} detik lagi ya.`,
-          retryAfterSeconds: limit.retryAfterSeconds,
-        },
-        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+      return attachVisitorCookie(
+        NextResponse.json(
+          {
+            error: `Terlalu banyak lampion dalam semenit. Tunggu ${limit.retryAfterSeconds} detik lagi ya.`,
+            retryAfterSeconds: limit.retryAfterSeconds,
+          },
+          { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+        ),
+        visitor
       );
     }
-    const { wish, deleteToken } = await createWish(checked.value);
-    return NextResponse.json({ wish, deleteToken }, { status: 201 });
+    const { wish, deleteToken } = await createWish({ ...checked.value, visitorHash: visitor.visitorHash });
+    return attachVisitorCookie(NextResponse.json({ wish, deleteToken }, { status: 201 }), visitor);
   } catch (err) {
     if (err?.status === 400) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return attachVisitorCookie(NextResponse.json({ error: err.message }, { status: 400 }), visitor);
     }
     const mongoErr = mongoErrorResponse(err);
-    if (mongoErr) return NextResponse.json(mongoErr.body, { status: mongoErr.status });
+    if (mongoErr) return attachVisitorCookie(NextResponse.json(mongoErr.body, { status: mongoErr.status }), visitor);
     console.error("[POST /api/wishes]", err);
-    return NextResponse.json({ error: "Gagal menerbangkan lampion." }, { status: 500 });
+    return attachVisitorCookie(NextResponse.json({ error: "Gagal menerbangkan lampion." }, { status: 500 }), visitor);
   }
 }
