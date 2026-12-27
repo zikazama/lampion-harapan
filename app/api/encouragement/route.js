@@ -64,8 +64,8 @@ export async function POST(request) {
   }
 
   const baseUrl = (process.env.OPENAI_BASE_URL || "").replace(/\/$/, "");
-  const apiKey = process.env.OPENAI_API_KEY || "";
-  const model = process.env.OPENAI_MODEL || "all-models";
+  const apiKey = process.env.NINEROUTER_API_KEY || process.env.OPENAI_API_KEY || "";
+  const model = process.env.OPENAI_MODEL || "deepseek-v4.1-flash";
   if (!baseUrl || !apiKey || apiKey.includes("YOUR_")) {
     const msg = fallback(wish.text);
     return NextResponse.json({ message: msg, fallback: true });
@@ -92,10 +92,10 @@ export async function POST(request) {
           },
         ],
         temperature: 0.8,
-        max_tokens: 120,
+        max_tokens: 180,
         stream: false,
       }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok) throw new Error(`AI HTTP ${res.status}`);
     const data = await res.json();
