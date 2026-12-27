@@ -7,10 +7,14 @@ import Modal from "@/components/Modal";
 import { drawCard } from "@/lib/card";
 import { REPORT_REASONS } from "@/lib/moderation";
 import {
+  AUTHOR_NAME,
+  AUTHOR_URL,
   canDeleteWish,
   DELETE_WINDOW_MINUTES,
   formatShareCaption,
   getDeleteWindowRemainingMs,
+  REPO_URL,
+  SITE_NAME,
 } from "@/lib/site";
 import {
   addMineEntry,
@@ -157,6 +161,12 @@ const ICONS = {
       <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
     </svg>
   ),
+  user: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  ),
 };
 const TAB_ICONS = { terbang: ICONS.flame, jelajah: ICONS.sparkles, harapanku: ICONS.heart };
 
@@ -190,6 +200,7 @@ export default function Home() {
   const [detail, setDetail] = useState(null);
   const [openInvite, setOpenInvite] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [authorOpen, setAuthorOpen] = useState(false);
   const [panelHidden, setPanelHidden] = useState(false);
   const [sheetSize, setSheetSize] = useState("normal"); // "peek" | "normal" | "expanded"
   const SHEET_HEIGHT_FRAC = { peek: 0.28, normal: 0.56, expanded: 0.82 };
@@ -648,6 +659,14 @@ export default function Home() {
           </svg>
           <span className="pill-label">{panelHidden ? "Tampilkan panel" : "Langit penuh"}</span>
         </button>
+        <button
+          type="button"
+          className="pill-btn"
+          onClick={() => setAuthorOpen(true)}
+          title={`Dibuat oleh ${AUTHOR_NAME}`}
+        >
+          {ICONS.user} <span className="pill-label">Author</span>
+        </button>
         <MusicPlayer />
       </div>
 
@@ -1025,6 +1044,9 @@ export default function Home() {
             resetOthers();
           }}
         />
+      )}
+      {authorOpen && (
+        <AuthorModal onClose={() => setAuthorOpen(false)} />
       )}
       {encouragement && (
         <Modal
@@ -1561,6 +1583,32 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
 
         {feedback && <p className="invite-feedback" role="status">{feedback}</p>}
         <button type="button" className="back-to-sky" onClick={onClose}>Kembali ke langit</button>
+      </div>
+    </Modal>
+  );
+}
+
+function AuthorModal({ onClose }) {
+  return (
+    <Modal ariaLabel={`Tentang pembuat ${SITE_NAME}`} className="author-modal" onClose={onClose}>
+      <div className="modal-head">
+        <h2>Tentang {SITE_NAME}</h2>
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Tutup">{ICONS.x}</button>
+      </div>
+      <div className="modal-body author-body">
+        <span className="author-avatar" aria-hidden="true">{ICONS.user}</span>
+        <p className="author-credit">Dibuat oleh <strong>{AUTHOR_NAME}</strong></p>
+        <p className="desc">
+          Ruang kecil di langit malam untuk menitipkan doa, harapan, dan dukungan hangat satu sama lain.
+        </p>
+        <div className="author-links">
+          <a className="cta" href={AUTHOR_URL} target="_blank" rel="noreferrer">
+            Profil GitHub {AUTHOR_NAME}
+          </a>
+          <a className="ghost" href={REPO_URL} target="_blank" rel="noreferrer">
+            Lihat kode sumber
+          </a>
+        </div>
       </div>
     </Modal>
   );

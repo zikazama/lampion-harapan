@@ -774,6 +774,22 @@ textarea { resize: none; line-height: 1.5; }
 }
 .back-to-sky:hover { color: var(--text); }
 
+/* modal author */
+.author-pill-link { text-decoration: none; }
+.author-body { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.author-avatar {
+  width: 56px; height: 56px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 180, 84, 0.16); color: var(--yellow);
+  box-shadow: inset 0 0 0 1px rgba(255, 180, 84, 0.42);
+}
+.author-avatar svg { width: 26px; height: 26px; }
+.author-credit { margin-top: 12px; font-family: var(--font-display); font-size: 1.15rem; color: var(--text); }
+.author-credit strong { color: var(--yellow); }
+.author-body .desc { margin-top: 8px; }
+.author-links { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.author-links a { display: flex; justify-content: center; align-items: center; text-decoration: none; margin-top: 0; }
+
 /* ---------- halaman undangan /lampion/[code] ---------- */
 .invite-info {
   position: absolute; z-index: 20; left: 16px; right: 16px;

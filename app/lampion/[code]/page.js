@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getWish } from "@/lib/store";
-import { SITE_NAME } from "@/lib/site";
+import { AUTHOR_NAME, AUTHOR_URL, SITE_NAME } from "@/lib/site";
 import LanternScene from "@/components/LanternScene";
 import MusicPlayer from "@/components/MusicPlayer";
 import InviteActions from "@/components/InviteActions";
@@ -63,6 +63,19 @@ export default async function InvitePage({ params }) {
         <p className="status">Seseorang menerbangkan lampion ini untukmu.</p>
       </header>
       <div className="top-actions">
+        <a
+          className="pill-btn author-pill-link"
+          href={AUTHOR_URL}
+          target="_blank"
+          rel="noreferrer"
+          title={`Dibuat oleh ${AUTHOR_NAME}`}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <span className="pill-label">Dibuat oleh {AUTHOR_NAME}</span>
+        </a>
         <MusicPlayer />
       </div>
       <InviteActions wish={wish} />
