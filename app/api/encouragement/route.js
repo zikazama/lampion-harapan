@@ -26,6 +26,7 @@ export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   const code = normalizeCode(body?.code);
   const deleteToken = String(body?.deleteToken || "").trim();
+  const cacheOnly = Boolean(body?.cacheOnly);
 
   if (!code || !deleteToken) {
     return NextResponse.json(
@@ -38,6 +39,9 @@ export async function POST(request) {
   try {
     wish = await getWishForAuth(code);
   } catch {
+    if (cacheOnly) {
+      return NextResponse.json({ message: null, fallback: false, cached: false });
+    }
     return NextResponse.json({ message: fallback(code), fallback: true });
   }
 
@@ -49,6 +53,9 @@ export async function POST(request) {
   }
   if (wish.encouragement) {
     return NextResponse.json({ message: wish.encouragement, fallback: false, cached: true });
+  }
+  if (cacheOnly) {
+    return NextResponse.json({ message: null, fallback: false, cached: false });
   }
 
   try {

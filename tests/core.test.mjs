@@ -11,7 +11,12 @@ import {
   parseVisitorCookie,
   resolveVisitor,
 } from "../lib/visitor.js";
-import { formatShareCaption } from "../lib/site.js";
+import {
+  canDeleteWish,
+  DELETE_WINDOW_MS,
+  formatShareCaption,
+  getDeleteWindowRemainingMs,
+} from "../lib/site.js";
 
 test("validateWishInput accepts valid wish and trims fields", () => {
   const res = validateWishInput({
@@ -113,4 +118,24 @@ test("formatShareCaption builds caption with and without link", () => {
     formatShareCaption({ text: "Bahagia" }, "https://lampion-harapan.vercel.app/lampion/ABC123"),
     'Lihat lampion harapan dari Seseorang: "Bahagia"\nhttps://lampion-harapan.vercel.app/lampion/ABC123'
   );
+});
+
+test("delete window allows deletion up to 20 minutes and blocks after", () => {
+  const createdAt = "2026-12-28T00:00:00.000Z";
+  const t0 = new Date(createdAt).getTime();
+
+  assert.equal(canDeleteWish(createdAt, t0), true);
+  assert.equal(getDeleteWindowRemainingMs(createdAt, t0), DELETE_WINDOW_MS);
+
+  assert.equal(canDeleteWish(createdAt, t0 + DELETE_WINDOW_MS - 1000), true);
+  assert.equal(getDeleteWindowRemainingMs(createdAt, t0 + DELETE_WINDOW_MS - 1000), 1000);
+
+  assert.equal(canDeleteWish(createdAt, t0 + DELETE_WINDOW_MS), true);
+  assert.equal(getDeleteWindowRemainingMs(createdAt, t0 + DELETE_WINDOW_MS), 0);
+
+  assert.equal(canDeleteWish(createdAt, t0 + DELETE_WINDOW_MS + 1000), false);
+  assert.equal(getDeleteWindowRemainingMs(createdAt, t0 + DELETE_WINDOW_MS + 1000), 0);
+
+  assert.equal(canDeleteWish("invalid-date", t0), false);
+  assert.equal(getDeleteWindowRemainingMs("invalid-date", t0), 0);
 });

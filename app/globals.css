@@ -600,7 +600,8 @@ textarea { resize: none; line-height: 1.5; }
   transition: color 0.18s ease, background-color 0.18s ease;
 }
 .trash-btn svg { width: 17px; height: 17px; }
-.trash-btn:hover { color: #ff6b98; background: rgba(255, 93, 143, 0.12); }
+.trash-btn:hover:not(:disabled) { color: #ff6b98; background: rgba(255, 93, 143, 0.12); }
+.trash-btn:disabled { opacity: 0.32; cursor: not-allowed; }
 .delete-confirm { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; }
 .btn-danger {
   border: 0; border-radius: 999px; padding: 10px 14px; cursor: pointer; font-weight: 700;
@@ -724,6 +725,23 @@ textarea { resize: none; line-height: 1.5; }
   font-size: 1.875rem; font-weight: 800; letter-spacing: 0.3em; color: var(--accent);
   margin: 2px 0 0 0.3em; overflow-wrap: anywhere; line-height: 1.3;
 }
+.private-encouragement {
+  margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+  background: rgba(139, 155, 255, 0.1);
+  border: 1px solid rgba(255, 214, 138, 0.25);
+  text-align: center;
+}
+.private-encouragement-label {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--yellow);
+}
+.private-encouragement-label svg { width: 13px; height: 13px; }
+.private-encouragement-text {
+  margin-top: 6px; font-family: var(--font-display); font-size: 0.95rem;
+  line-height: 1.5; color: var(--text); overflow-wrap: anywhere;
+}
+.private-encouragement-btn { width: 100%; margin-top: 8px; padding: 10px 12px; font-size: 0.875rem; }
 .wish-card-bottom .desc { margin-top: 12px; }
 .amen-btn.wide { width: 100%; margin-top: 12px; }
 .amen-btn.amened {

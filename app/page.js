@@ -6,7 +6,12 @@ import MusicPlayer from "@/components/MusicPlayer";
 import Modal from "@/components/Modal";
 import { drawCard } from "@/lib/card";
 import { REPORT_REASONS } from "@/lib/moderation";
-import { formatShareCaption } from "@/lib/site";
+import {
+  canDeleteWish,
+  DELETE_WINDOW_MINUTES,
+  formatShareCaption,
+  getDeleteWindowRemainingMs,
+} from "@/lib/site";
 import {
   addMineEntry,
   exportMineBackup,
@@ -518,6 +523,14 @@ export default function Home() {
   }
 
   async function hapus(wish) {
+    if (!canDeleteWish(wish.createdAt)) {
+      setConfirmDelete(null);
+      showNotice(
+        `Lampion yang sudah lebih dari ${DELETE_WINDOW_MINUTES} menit tidak bisa dihapus.`,
+        "err"
+      );
+      return;
+    }
     const token = getMineToken(wish.code);
     if (!token) {
       setConfirmDelete(null);
@@ -910,7 +923,10 @@ export default function Home() {
                 </div>
               ) : (
                 <ul className="feed feed-list">
-                  {mine.map((w) => (
+                  {mine.map((w) => {
+                    const deletable = canDeleteWish(w.createdAt, nowTick);
+                    const remainingMin = Math.max(1, Math.ceil(getDeleteWindowRemainingMs(w.createdAt, nowTick) / 60000));
+                    return (
                     <li key={w.code} className={`feed-row mine-row ${spotlight?.wish.code === w.code ? "active" : ""}`}>
                       <button
                         type="button"
@@ -924,10 +940,11 @@ export default function Home() {
                           <span className="feed-meta" style={{ display: "block" }}>
                             {formatTanggalPanjang(w.createdAt)} · {w.code}
                             {w.amenCount > 0 ? ` · ${w.amenCount} amin` : ""}
+                            {deletable ? ` · hapus dalam ${remainingMin} mnt` : " · terkunci"}
                           </span>
                         </span>
                       </button>
-                      {confirmDelete === w.code ? (
+                      {deletable && confirmDelete === w.code ? (
                         <span className="delete-confirm">
                           <button
                             type="button"
@@ -950,8 +967,19 @@ export default function Home() {
                         <button
                           type="button"
                           className="trash-btn"
-                          aria-label={`Hapus lampion ${w.code}`}
+                          disabled={!deletable}
+                          title={
+                            deletable
+                              ? `Bisa dihapus dalam ${remainingMin} menit`
+                              : `Lampion lebih dari ${DELETE_WINDOW_MINUTES} menit tidak bisa dihapus`
+                          }
+                          aria-label={
+                            deletable
+                              ? `Hapus lampion ${w.code}`
+                              : `Lampion ${w.code} tidak bisa dihapus karena lebih dari ${DELETE_WINDOW_MINUTES} menit`
+                          }
                           onClick={() => {
+                            if (!deletable) return;
                             setNotice("");
                             setConfirmDelete(w.code);
                           }}
@@ -960,7 +988,8 @@ export default function Home() {
                         </button>
                       )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
             </>
@@ -1240,6 +1269,9 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0].id);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportDone, setReportDone] = useState(false);
+  const [privateReply, setPrivateReply] = useState(null);
+  const [privateStatus, setPrivateStatus] = useState("idle"); // "idle" | "loading" | "empty" | "ready" | "generating"
+  const [hasOwnerToken, setHasOwnerToken] = useState(false);
   const codeTimerRef = useRef(null);
   const linkTimerRef = useRef(null);
   const captionTimerRef = useRef(null);
@@ -1252,6 +1284,71 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
       if (captionTimerRef.current) clearTimeout(captionTimerRef.current);
     };
   }, [wish.code]);
+
+  useEffect(() => {
+    if (!isMine) {
+      setPrivateReply(null);
+      setPrivateStatus("idle");
+      setHasOwnerToken(false);
+      return;
+    }
+    const token = getMineToken(wish.code);
+    if (!token) {
+      setPrivateReply(null);
+      setPrivateStatus("idle");
+      setHasOwnerToken(false);
+      return;
+    }
+    let cancelled = false;
+    setHasOwnerToken(true);
+    setPrivateStatus("loading");
+    fetch("/api/encouragement", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: wish.code, deleteToken: token, cacheOnly: true }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled) return;
+        if (d?.message) {
+          setPrivateReply(d.message);
+          setPrivateStatus("ready");
+        } else {
+          setPrivateReply(null);
+          setPrivateStatus("empty");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPrivateStatus("empty");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isMine, wish.code]);
+
+  async function mintaBalasanPribadi() {
+    const token = getMineToken(wish.code);
+    if (!token || privateStatus === "generating") return;
+    setPrivateStatus("generating");
+    try {
+      const res = await fetch("/api/encouragement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: wish.code, deleteToken: token }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.message) {
+        setPrivateReply(data.message);
+        setPrivateStatus("ready");
+      } else {
+        setPrivateStatus("empty");
+        setFeedback(data?.error || "Belum berhasil mengambil balasan dari langit.");
+      }
+    } catch {
+      setPrivateStatus("empty");
+      setFeedback("Belum berhasil mengambil balasan dari langit.");
+    }
+  }
 
   async function salinKode() {
     try {
@@ -1374,6 +1471,26 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
           <p className="code-label">Kode undangan</p>
           <p className="code-value">{wish.code}</p>
         </div>
+
+        {isMine && hasOwnerToken && (privateStatus === "ready" || privateStatus === "empty" || privateStatus === "generating") && (
+          <div className="private-encouragement">
+            <p className="private-encouragement-label">
+              {ICONS.sparkles}Balasan dari langit · Hanya untukmu
+            </p>
+            {privateStatus === "ready" && privateReply ? (
+              <p className="private-encouragement-text">{privateReply}</p>
+            ) : (
+              <button
+                type="button"
+                className="ghost private-encouragement-btn"
+                onClick={mintaBalasanPribadi}
+                disabled={privateStatus === "generating"}
+              >
+                {privateStatus === "generating" ? "Langit sedang membalas…" : "Minta balasan dari langit"}
+              </button>
+            )}
+          </div>
+        )}
         <p className="desc">
           Bagikan kode atau link ini ke temanmu supaya mereka bisa melihat tulisan harapanmu melayang di langit yang sama.
         </p>

@@ -3,6 +3,7 @@ import { deleteWish, getWish, getWishForAuth, normalizeCode } from "@/lib/store"
 import { hashSecret, safeEqualHex } from "@/lib/crypto";
 import { mongoErrorResponse } from "@/lib/mongodb";
 import { consumeRateLimit } from "@/lib/ratelimit";
+import { canDeleteWish, DELETE_WINDOW_MINUTES } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,15 @@ export async function DELETE(request, { params }) {
     if (!existing.deleteTokenHash || !safeEqualHex(hashSecret(token), existing.deleteTokenHash)) {
       return NextResponse.json(
         { error: "Kamu tidak punya izin untuk menghapus lampion ini." },
+        { status: 403 }
+      );
+    }
+    if (!canDeleteWish(existing.createdAt)) {
+      return NextResponse.json(
+        {
+          error: `Lampion yang sudah lebih dari ${DELETE_WINDOW_MINUTES} menit tidak bisa dihapus.`,
+          code: "DELETE_WINDOW_EXPIRED",
+        },
         { status: 403 }
       );
     }
