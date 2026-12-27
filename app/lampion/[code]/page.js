@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getWish } from "@/lib/store";
+import { SITE_NAME } from "@/lib/site";
 import LanternScene from "@/components/LanternScene";
 import MusicPlayer from "@/components/MusicPlayer";
 import InviteActions from "@/components/InviteActions";
@@ -17,12 +18,33 @@ async function safeGetWish(code) {
 export async function generateMetadata({ params }) {
   const { code } = await params;
   const wish = await safeGetWish(code);
-  if (!wish) return { title: "Lampion tidak ditemukan" };
+  if (!wish) {
+    return {
+      title: "Lampion tidak ditemukan",
+      robots: { index: false, follow: false },
+    };
+  }
+  const title = `Lampion harapan dari ${wish.name}`;
+  const ogImage = `/lampion/${wish.code}/opengraph-image`;
   return {
-    title: `Lampion harapan dari ${wish.name}`,
+    title,
     description: wish.text,
-    openGraph: { title: `Lampion harapan dari ${wish.name}`, description: wish.text, type: "website" },
-    twitter: { card: "summary_large_image", title: `Lampion harapan dari ${wish.name}`, description: wish.text },
+    alternates: { canonical: `/lampion/${wish.code}` },
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      siteName: SITE_NAME,
+      url: `/lampion/${wish.code}`,
+      title,
+      description: wish.text,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: wish.text,
+      images: [ogImage],
+    },
   };
 }
 

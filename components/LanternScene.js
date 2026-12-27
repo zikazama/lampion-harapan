@@ -1111,8 +1111,8 @@ export default function LanternScene({
       starMat.opacity = 0.72 + Math.sin(t * 0.8 * drift) * 0.22;
 
       if (earthHorizon?.userData) {
-        earthHorizon.userData.earthMesh.rotation.y += dt * 0.0045 * drift;
-        earthHorizon.userData.cloudMesh.rotation.y += dt * 0.0095 * drift;
+        earthHorizon.userData.earthMesh.rotation.y += dt * 0.052 * drift;
+        earthHorizon.userData.cloudMesh.rotation.y += dt * 0.078 * drift;
       }
 
       if (embers && emberGeo) {

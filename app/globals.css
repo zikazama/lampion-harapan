@@ -25,7 +25,15 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; }
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
 body {
   font-family: var(--font-ui);
   color: var(--text);
@@ -503,7 +511,7 @@ textarea { resize: none; line-height: 1.5; }
   position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
   width: 16px; height: 16px; color: var(--placeholder); pointer-events: none;
 }
-.search-wrap input { padding-left: 40px; min-height: 44px; font-size: 0.9375rem; }
+.search-wrap input { padding-left: 40px; min-height: 44px; font-size: 1rem; }
 .sort-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .chip-btn {
   border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; cursor: pointer;
@@ -738,7 +746,7 @@ textarea { resize: none; line-height: 1.5; }
 }
 .text-link-btn:hover { color: var(--error); text-decoration: underline; }
 .report-inline { margin-top: 12px; display: flex; gap: 8px; align-items: center; }
-.report-inline select { flex: 1; padding: 10px 12px; min-height: 44px; font-size: 0.875rem; }
+.report-inline select { flex: 1; padding: 10px 12px; min-height: 44px; font-size: 1rem; }
 .invite-feedback { margin-top: 10px; text-align: center; font-size: 0.8125rem; color: var(--mint); }
 .back-to-sky {
   display: block; width: 100%; border: 0; background: transparent; cursor: pointer;
