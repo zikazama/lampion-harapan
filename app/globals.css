@@ -72,9 +72,17 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
   from { opacity: 0; transform: translateY(14px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes rise-in-centered {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
 @keyframes gentle-pulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.04); }
+}
+@keyframes gentle-pulse-centered {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.04); }
 }
 @keyframes hover-chip-bob {
   0%, 100% { transform: translate(-50%, -140%) translateY(0); }
@@ -184,19 +192,22 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- pill melayang di langit ---------- */
 .stage-pill {
-  position: absolute; z-index: 10; left: 50%; transform: translateX(-50%);
-  top: calc(44dvh - 38px); white-space: nowrap; pointer-events: none;
+  position: absolute; z-index: 16; left: 50%; transform: translateX(-50%);
+  top: auto; bottom: calc(56dvh + 10px); white-space: nowrap; pointer-events: none;
   background: rgba(14, 19, 46, 0.72);
   box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 1px rgba(255, 244, 224, 0.12), 0 8px 24px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 0.01em;
   padding: 6px 14px; border-radius: 999px;
   max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
-  transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1), left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1), left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.sheet-mode-peek .stage-pill:not(.flying-pill) { top: calc(72dvh - 44px); }
-.sheet-mode-expanded .stage-pill:not(.flying-pill) { top: calc(18dvh - 34px); }
-.sky-full .stage-pill { top: auto; bottom: calc(88px + env(safe-area-inset-bottom)); }
+.sheet-mode-peek .stage-pill:not(.flying-pill) { top: auto; bottom: calc(28dvh + 10px); }
+.sheet-mode-expanded .stage-pill:not(.flying-pill) { top: auto; bottom: calc(82dvh + 8px); }
+.sky-full .stage-pill,
+.panel-is-hidden .stage-pill:not(.flying-pill) {
+  top: auto; bottom: calc(82px + env(safe-area-inset-bottom));
+}
 .stage-pill.jelajah-hint {
   background: rgba(18, 24, 57, 0.84); color: var(--yellow);
   box-shadow: inset 0 0 0 1px rgba(255, 180, 84, 0.38), 0 10px 24px rgba(0, 0, 0, 0.3);
@@ -209,27 +220,34 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
   top: 16%; bottom: auto; font-family: var(--font-display); font-size: 1rem; font-weight: 400;
   color: var(--yellow); background: rgba(16, 22, 52, 0.88);
   box-shadow: inset 0 0 0 1px rgba(255, 180, 84, 0.42), 0 12px 32px rgba(0, 0, 0, 0.35);
-  padding: 10px 22px; animation: gentle-pulse 2.6s ease-in-out infinite;
+  padding: 10px 22px; animation: gentle-pulse-centered 2.6s ease-in-out infinite;
 }
 .spotlight-pill {
-  pointer-events: auto; display: flex; align-items: center; gap: 10px;
-  background: rgba(16, 22, 52, 0.9);
-  box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 1px rgba(255, 244, 224, 0.16), 0 14px 36px rgba(0, 0, 0, 0.4);
-  padding: 6px 6px 6px 16px; font-size: 0.78rem; color: var(--dim);
-  animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: auto; display: flex; align-items: center; gap: 8px;
+  width: fit-content; max-width: calc(100vw - 24px);
+  background: rgba(16, 22, 52, 0.92);
+  box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 1px rgba(255, 244, 224, 0.18), 0 14px 36px rgba(0, 0, 0, 0.42);
+  padding: 6px; font-size: 0.78rem; color: var(--dim);
+  animation: rise-in-centered 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.spotlight-pill .back-btn {
+  border: 0; border-radius: 999px; min-height: 44px; padding: 0 12px 0 9px;
+  cursor: pointer; flex: 0 0 auto;
+  background: rgba(255, 255, 255, 0.1); color: var(--text);
+  font-size: 0.8125rem; font-weight: 700; line-height: 1;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.spotlight-pill .back-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.spotlight-pill .back-btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .spotlight-pill .spotlight-name {
-  max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0; flex: 0 1 auto; padding: 0 4px;
+  max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .spotlight-pill .detail-btn {
-  border: 0; border-radius: 999px; padding: 10px 18px; min-height: 44px; cursor: pointer;
+  border: 0; border-radius: 999px; padding: 0 16px; min-height: 44px; cursor: pointer;
+  flex: 0 0 auto;
   background: linear-gradient(135deg, #ffd27a 0%, #ffb454 100%); color: var(--on-accent);
   font-weight: 800; font-size: 0.875rem;
-}
-.spotlight-pill .close-btn {
-  border: 0; border-radius: 999px; width: 44px; height: 44px; cursor: pointer; flex: 0 0 auto;
-  background: rgba(255, 255, 255, 0.1); color: var(--text); font-size: 1rem; line-height: 1;
-  display: inline-flex; align-items: center; justify-content: center;
 }
 .scene-tooltip {
   position: absolute; z-index: 11; pointer-events: none; white-space: nowrap;
@@ -316,11 +334,12 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
   bottom: calc(20px + env(safe-area-inset-bottom));
   border: 0; border-radius: 999px; cursor: pointer;
   padding: 13px 22px; min-height: 48px;
+  white-space: nowrap; max-width: calc(100vw - 24px);
   background: linear-gradient(135deg, #ffd27a 0%, #ffb454 100%); color: var(--on-accent);
   font-size: 0.9375rem; font-weight: 800;
   box-shadow: 0 12px 32px rgba(255, 180, 84, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
   display: inline-flex; align-items: center; gap: 8px;
-  animation: rise-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in-centered 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .restore-panel-btn svg { width: 18px; height: 18px; }
 
@@ -776,19 +795,26 @@ textarea { resize: none; line-height: 1.5; }
 
 /* modal author */
 .author-pill-link { text-decoration: none; }
-.author-body { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.author-body {
+  padding: 36px 24px 26px;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+}
 .author-avatar {
-  width: 56px; height: 56px; border-radius: 999px;
+  width: 60px; height: 60px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
   background: rgba(255, 180, 84, 0.16); color: var(--yellow);
   box-shadow: inset 0 0 0 1px rgba(255, 180, 84, 0.42);
 }
-.author-avatar svg { width: 26px; height: 26px; }
-.author-credit { margin-top: 12px; font-family: var(--font-display); font-size: 1.15rem; color: var(--text); }
+.author-avatar svg { width: 28px; height: 28px; }
+.author-body h2 { margin-top: 14px; font-size: 1.4rem; }
+.author-credit { margin-top: 6px; font-family: var(--font-display); font-size: 1.05rem; color: var(--text); }
 .author-credit strong { color: var(--yellow); }
-.author-body .desc { margin-top: 8px; }
-.author-links { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
-.author-links a { display: flex; justify-content: center; align-items: center; text-decoration: none; margin-top: 0; }
+.author-body .desc { margin-top: 10px; max-width: 32ch; }
+.author-cta {
+  width: 100%; display: flex; justify-content: center; align-items: center;
+  text-decoration: none; margin-top: 22px;
+}
 
 /* ---------- halaman undangan /lampion/[code] ---------- */
 .invite-info {
@@ -833,6 +859,10 @@ textarea { resize: none; line-height: 1.5; }
   .pill-btn .pill-label { font-size: 0.75rem; }
   .tabs button { font-size: 0.78rem; gap: 4px; }
   .tabs button svg { width: 14px; height: 14px; }
+  .spotlight-pill { gap: 6px; padding: 5px; }
+  .spotlight-pill .back-btn { padding: 0 10px 0 8px; font-size: 0.78rem; }
+  .spotlight-pill .spotlight-name { max-width: 32vw; font-size: 0.74rem; }
+  .spotlight-pill .detail-btn { padding: 0 13px; font-size: 0.8125rem; }
 }
 
 /* ---------- mobile landscape (lebar cukup, tinggi pendek) ---------- */
@@ -846,11 +876,14 @@ textarea { resize: none; line-height: 1.5; }
   .sky-header { left: 12px; top: 12px; max-width: calc(100vw - min(360px, 46vw) - 36px); }
   .top-actions { right: calc(min(360px, 46vw) + 24px); top: 12px; }
   .panel-is-hidden .top-actions { right: 12px; }
-  .stage-pill {
+  .stage-pill,
+  .sheet-mode-peek .stage-pill:not(.flying-pill),
+  .sheet-mode-expanded .stage-pill:not(.flying-pill) {
     left: calc((100vw - min(360px, 46vw) - 24px) / 2);
     top: auto; bottom: 16px;
   }
-  .panel-is-hidden .stage-pill { left: 50%; bottom: 84px; }
+  .panel-is-hidden .stage-pill:not(.flying-pill) { left: 50%; bottom: 84px; }
+  .panel-is-hidden .stage-pill.flying-pill { left: 50%; top: 16%; bottom: auto; }
   .fallback2d-hero { padding-bottom: 0; padding-right: min(360px, 46vw); }
 }
 
@@ -882,16 +915,19 @@ textarea { resize: none; line-height: 1.5; }
   .top-actions { right: calc(var(--panel-w) + 36px); top: 20px; gap: 8px; }
   .panel-is-hidden .top-actions { right: 24px; }
   .panel-is-hidden .sky-header { max-width: 50vw; }
-  .stage-pill {
+  .stage-pill,
+  .sheet-mode-peek .stage-pill:not(.flying-pill),
+  .sheet-mode-expanded .stage-pill:not(.flying-pill) {
     left: calc((100vw - var(--panel-w) - 20px) / 2);
     top: auto; bottom: 28px;
   }
-  .panel-is-hidden .stage-pill { left: 50%; bottom: 88px; }
+  .panel-is-hidden .stage-pill:not(.flying-pill) { left: 50%; bottom: 88px; }
   .stage-pill.jelajah-hint { top: auto; bottom: 28px; }
   .stage-pill.flying-pill {
     left: calc((100vw - var(--panel-w) - 20px) / 2);
     top: 16%; bottom: auto;
   }
+  .panel-is-hidden .stage-pill.flying-pill { left: 50%; top: 16%; bottom: auto; }
   .spotlight-pill { bottom: 28px; }
   .fallback2d-hero { padding-bottom: 0; padding-right: calc(var(--panel-w) + 20px); }
   .panel-is-hidden .fallback2d-hero { padding-right: 0; }

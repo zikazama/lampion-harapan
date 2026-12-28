@@ -13,7 +13,6 @@ import {
   DELETE_WINDOW_MINUTES,
   formatShareCaption,
   getDeleteWindowRemainingMs,
-  REPO_URL,
   SITE_NAME,
 } from "@/lib/site";
 import {
@@ -165,6 +164,11 @@ const ICONS = {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />
+    </svg>
+  ),
+  arrowLeft: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m15 18-6-6 6-6" />
     </svg>
   ),
 };
@@ -467,6 +471,12 @@ export default function Home() {
 
   function closeSpotlight() {
     if (!spotlight) return;
+    if (panelHidden && tab !== "jelajah") {
+      nextTransition("depart", spotlight.wish);
+      setSpotlight(null);
+      setTab("jelajah");
+      return;
+    }
     if (tab === "jelajah") nextTransition("depart", spotlight.wish);
     else nextTransition("none");
     setSpotlight(null);
@@ -612,16 +622,25 @@ export default function Home() {
         )}
         {spotlight && !flying && (
           <div className="stage-pill spotlight-pill">
-            <span className="spotlight-name">{spotlight.wish.name} · {spotlight.wish.code}</span>
+            <button
+              type="button"
+              className="back-btn"
+              onClick={closeSpotlight}
+              aria-label="Kembali untuk melihat semua lampion"
+              title="Kembali lihat semua lampion"
+            >
+              {ICONS.arrowLeft}
+              <span>Kembali</span>
+            </button>
+            <span className="spotlight-name" title={`${spotlight.wish.name} · ${spotlight.wish.code}`}>
+              {spotlight.wish.name} · {spotlight.wish.code}
+            </span>
             <button
               type="button"
               className="detail-btn"
               onClick={() => (spotlight.kind === "mine" ? setInvite(spotlight.wish) : setDetail(spotlight.wish))}
             >
               Detail
-            </button>
-            <button type="button" className="close-btn" onClick={closeSpotlight} aria-label="Tutup lampion terpilih">
-              {ICONS.x}
             </button>
           </div>
         )}
@@ -1591,24 +1610,17 @@ function WishCardModal({ wish, isMine, onAmenUpdate, onClose }) {
 function AuthorModal({ onClose }) {
   return (
     <Modal ariaLabel={`Tentang pembuat ${SITE_NAME}`} className="author-modal" onClose={onClose}>
-      <div className="modal-head">
-        <h2>Tentang {SITE_NAME}</h2>
-        <button type="button" className="modal-close" onClick={onClose} aria-label="Tutup">{ICONS.x}</button>
-      </div>
-      <div className="modal-body author-body">
+      <button type="button" className="modal-close" onClick={onClose} aria-label="Tutup">{ICONS.x}</button>
+      <div className="modal-pad author-body">
         <span className="author-avatar" aria-hidden="true">{ICONS.user}</span>
+        <h2>Tentang {SITE_NAME}</h2>
         <p className="author-credit">Dibuat oleh <strong>{AUTHOR_NAME}</strong></p>
         <p className="desc">
           Ruang kecil di langit malam untuk menitipkan doa, harapan, dan dukungan hangat satu sama lain.
         </p>
-        <div className="author-links">
-          <a className="cta" href={AUTHOR_URL} target="_blank" rel="noreferrer">
-            Profil GitHub {AUTHOR_NAME}
-          </a>
-          <a className="ghost" href={REPO_URL} target="_blank" rel="noreferrer">
-            Lihat kode sumber
-          </a>
-        </div>
+        <a className="cta author-cta" href={AUTHOR_URL} target="_blank" rel="noreferrer">
+          Profil GitHub {AUTHOR_NAME}
+        </a>
       </div>
     </Modal>
   );
